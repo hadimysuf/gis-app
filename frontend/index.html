@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GIS GeoJSON Viewer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map { height: 400px; width: 100%; margin-bottom: 20px; }
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .form-group { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>GIS GeoJSON Viewer</h2>
+  <div id="map"></div>
+  <h3>Tambah Lokasi Baru</h3>
+  <form id="geojsonForm">
+    <div class="form-group">
+      <label>Nama:</label>
+      <input type="text" id="name" required>
+    </div>
+    <div class="form-group">
+      <label>Kota:</label>
+      <input type="text" id="city" required>
+    </div>
+    <div class="form-group">
+      <label>Longitude:</label>
+      <input type="number" id="lng" step="any" required>
+    </div>
+    <div class="form-group">
+      <label>Latitude:</label>
+      <input type="number" id="lat" step="any" required>
+    </div>
+    <button type="submit">Tambah</button>
+  </form>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([-6.2, 106.8], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Fetch GeoJSON data from backend
+    fetch('http://localhost:8080/geojson')
+      .then(res => res.json())
+      .then(data => {
+        data.forEach(item => {
+          if(item.type === 'Point') {
+            const coords = item.coordinates;
+            const props = item.properties;
+            L.marker([coords[1], coords[0]]).addTo(map)
+              .bindPopup(`<b>${props.name}</b><br>${props.city}`);
+          }
+        });
+      });
+
+    // Form submit handler
+    document.getElementById('geojsonForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const city = document.getElementById('city').value;
+      const lng = parseFloat(document.getElementById('lng').value);
+      const lat = parseFloat(document.getElementById('lat').value);
+      const geojson = {
+        type: 'Point',
+        coordinates: [lng, lat],
+        properties: { name, city }
+      };
+      fetch('http://localhost:8080/geojson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(geojson)
+      })
+      .then(res => res.json())
+      .then(() => location.reload());
+    });
+  </script>
+</body>
+</html>
